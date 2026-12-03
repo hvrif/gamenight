@@ -22,7 +22,7 @@ async function gemini(prompt: string, json: boolean, image?: string): Promise<st
 }
 
 // hard line the small model doesn't always respect: drop anything about kids
-const KIDS = /\b(child|children|childhood|kid|kids|orphan|orphans|orphanage|toddler|toddlers|baby|babies|infant|infants|minor|minors|schoolkid|schoolchildren|newborn|pupil|pupils)\b/i;
+const KIDS = /\b(child|children|childhood|kid|kids|orphan|orphans|orphanage|toddler|toddlers|baby|babies|infant|infants|minor|minors|schoolkid|schoolchildren|newborn|pupil|pupils|gcse|gcses|school|schoolgirl|schoolboy|teen|teens|teenage|teenager|teenagers|underage|fetus|foetus|paedo|pedo|paedophile|pedophile)\b/i;
 const ok = (x: string) => !!x && !KIDS.test(x);
 // text generation with one retry if the output crosses the line
 async function safeText(prompt: string, image?: string): Promise<string> {
@@ -61,12 +61,23 @@ export async function POST(req: Request) {
         categories: `short dark or adult categories for the game Categories/Scattergories that have many possible answers (e.g. "Things you'd find at a crime scene", "Excuses for being late to work hungover")`,
         photo: `photo upload challenges for a party game, each starting with "Upload " (e.g. "Upload the most cursed photo in your camera roll")`,
         pictionary: `things to draw in Pictionary (1-3 words each), clearly drawable objects, places or actions; dark and adult humour welcome`,
+        whoami: `names of famous people or fictional characters that almost everyone in the UK/US would instantly recognise (just the name, 1-3 words, e.g. "Darth Vader", "Gordon Ramsay", "Shrek"); mix of villains, celebrities and cartoon characters`,
+        qgame: `topics for the Question Game: each one starts with "How" and describes a reaction or amount a player can answer at an intensity from 1 to 10 (e.g. "How you'd react if your ex texted 'u up?'", "How drunk you'd get at your own wedding"), max 12 words`,
+        passphone: `endings for "Pass the phone to someone ___" WITHOUT repeating that phrase (e.g. "who would survive prison", "with the worst search history"), lowercase, savage, max 10 words`,
+        forfeits: `quick party forfeits doable in the room in under a minute (e.g. "Read your last text out loud", "Finish your drink"), max 12 words each; embarrassing is good, but nothing dangerous, illegal, sexual, or that posts online`,
         teams: `darkly funny, savage team names for a party game, 2-4 words each (e.g. "The Shallow Graves", "Tax Evaders")`,
         snitch: `one-sentence scenarios of a crime or scandal a group of friends got caught doing together so police now question them separately (e.g. "You all got caught burying a body in the park.")`,
       };
       if (!what[b.game]) return Response.json({ error: "bad game" }, { status: 400 });
-      const t = await gemini(`Theme: ${theme}. Give ${n} different ${what[b.game]}. ${rules} Return ONLY a JSON array of ${n} strings.`, true);
-      const items = strings(t, n).filter((x) => b.game !== "imposter" || x.length <= 24);
+      const playable =
+        "PLAYABILITY FIRST: every item must be clear, short and instantly usable in the game, exactly in the requested format. Cheeky adult humour, swearing and innuendo are welcome on top, but never at the cost of clarity, and no shock-for-shock's-sake gore. Never sexual violence, nothing about real crimes or abuse by real people, nothing involving children.";
+      const strict = ["whoami", "qgame", "forfeits", "passphone", "categories", "pictionary", "teams"].includes(b.game);
+      const t = await gemini(`Theme: ${theme}. Give ${n} different ${what[b.game]}. ${strict ? playable : rules} Return ONLY a JSON array of ${n} strings.`, true);
+      const maxLen: Record<string, number> = { imposter: 24, whoami: 30, passphone: 70, forfeits: 80, teams: 40, pictionary: 30 };
+      const items = strings(t, n)
+        .map((x) => (b.game === "passphone" ? x.replace(/^pass (the phone|it) to (someone )?/i, "") : x))
+        .filter((x) => !maxLen[b.game] || x.length <= maxLen[b.game])
+        .filter((x) => b.game !== "whoami" || !/'s\b/.test(x));
       return Response.json({ items });
     }
 
@@ -141,6 +152,14 @@ export async function POST(req: Request) {
         img.slice("data:image/jpeg;base64,".length)
       );
       return Response.json({ text: t });
+    }
+
+    if (b.task === "scales") {
+      const n = Math.min(Math.max(Number(b.n) || 8, 1), 12);
+      const t = await gemini(`Theme: ${theme}. Write ${n} spectrums for the party game Wavelength: two opposite ends of a scale, 1-4 words each (e.g. ["Harmless", "Unforgivable"], ["Red flag", "Green flag"]). Both ends must be genuine opposites on ONE dimension so any clue can be placed between them. Make them fun to argue about; cheeky adult themes welcome, but clarity first. Return ONLY a JSON array of ${n} arrays of 2 strings.`, true);
+      const a = JSON.parse(t);
+      const out = (Array.isArray(a) ? a : []).filter((r) => Array.isArray(r) && r.length >= 2).map((r) => [clean(r[0], 40), clean(r[1], 40)]).filter((r) => ok(r[0]) && ok(r[1])).slice(0, n);
+      return Response.json({ items: out });
     }
 
     if (b.task === "pairs") {

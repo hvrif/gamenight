@@ -1,5 +1,5 @@
 import type { Game, S } from "../types";
-import { add, interleave, nameOf, secsLeft, shuffle } from "../util";
+import { add, interleave, nameOf, pick, secsLeft, shuffle } from "../util";
 import { Big, Rank } from "../ui";
 import { call } from "../ai";
 
@@ -20,6 +20,11 @@ const CARDS: Card[] = [
   { word: "Landlord", taboo: ["Rent", "Flat", "House"] },
 ];
 const SECONDS = 60;
+// "Tell Me Without Telling Me" rule die
+const RULES = [
+  "🤐 Silent: act it out, no talking", "1️⃣ One-syllable words only", "🙅 No hands or gestures", "🎤 Sing every clue",
+  "🔢 Max 3 words per clue", "🤖 Robot voice only", "🎲 Normal rules", "🎲 Normal rules",
+];
 
 const setTurn = (s: S, turn: number): S => {
   const order = s.hidden.order as string[];
@@ -31,7 +36,7 @@ const setTurn = (s: S, turn: number): S => {
       const c = order[(turn + k) % order.length];
       if (of[c] !== of[who]) { buzzer = c; break; }
     }
-  return { ...s, phase: "ready", done: [], turn, who, buzzer, got: 0, log: [], deadline: undefined, priv: {} };
+  return { ...s, phase: "ready", done: [], turn, who, buzzer, got: 0, log: [], rule: pick(RULES), deadline: undefined, priv: {} };
 };
 const show = (s: S, cur: number): S => {
   const pool = s.hidden.pool as Card[];
@@ -82,7 +87,8 @@ export const taboo: Game = {
         <>
           <p className="muted">Turn {s.turn + 1}/{s.total}</p>
           <Big>🗣️ {who} is describing</Big>
-          <p className="mid">{nameOf(s, s.buzzer)} has the buzzer 🚨 (sees the banned words)</p>
+          <div className="card"><p className="muted" style={{ margin: 0 }}>🎲 Rule this turn</p><div className="mid">{s.rule}</div></div>
+          <p className="mid">{nameOf(s, s.buzzer)} has the buzzer 🚨 (sees the banned words, and buzzes rule breaks too)</p>
           <button onClick={() => dispatch("go")}>Start the clock</button>
         </>
       );
@@ -91,7 +97,7 @@ export const taboo: Game = {
         <>
           <div className="code">{secsLeft(s.deadline, now)}</div>
           <Big>{who}: {s.got} {s.got === 1 ? "point" : "points"}</Big>
-          <p className="mid">Shout your guesses! 🗣️</p>
+          <p className="mid">Shout your guesses! 🗣️ · {s.rule}</p>
           <div className="row">
             {(s.log as { w: string; r: string }[]).slice(-6).map((x, i) => (
               <span key={i} className="chip">{x.r === "got" ? "✅" : x.r === "buzz" ? "🚨" : "⏭"}</span>
@@ -130,6 +136,7 @@ export const taboo: Game = {
     if (s.phase === "play" && card && (describer || buzzer))
       return (
         <>
+          <p className="mid" style={{ margin: "4px 0" }}>{s.rule}</p>
           <div className="card" style={{ padding: 18 }}>
             <div className="big" style={{ margin: "6px 0", color: "var(--gold)" }}>{card.word}</div>
             <p className="muted" style={{ margin: "8px 0 4px" }}>Banned words:</p>

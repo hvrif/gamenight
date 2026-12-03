@@ -3,10 +3,10 @@ import { useEffect, useMemo, useState, type CSSProperties } from "react";
 
 export const hue = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
 
-export function Avatar({ name, done, ring }: { name: string; done?: boolean; ring?: string }) {
+export function Avatar({ name, done, ring, photo }: { name: string; done?: boolean; ring?: string; photo?: string }) {
   return (
     <span className={"av" + (done ? " done" : "")}>
-      <i style={{ "--h": hue(name), ...(ring ? { outline: `3px solid ${ring}`, outlineOffset: 3 } : {}) } as CSSProperties}>{name.slice(0, 1).toUpperCase()}</i>
+      <i style={{ "--h": hue(name), ...(photo ? { backgroundImage: `url(${photo})`, backgroundSize: "cover", backgroundPosition: "center", color: "transparent" } : {}), ...(ring ? { outline: `3px solid ${ring}`, outlineOffset: 3 } : {}) } as CSSProperties}>{name.slice(0, 1).toUpperCase()}</i>
       {name}
     </span>
   );

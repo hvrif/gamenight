@@ -17,7 +17,32 @@ export const HOWTO: Record<string, Step[]> = {
     { icon: "🗣️", text: "One player describes. A secret word appears on their phone, with 3 banned words underneath." },
     { icon: "🚫", text: "Describe the word without saying it, the banned words, rhymes or 'sounds like'. Everyone shouts guesses." },
     { icon: "🚨", text: "A player from another team sees the card too and smashes BUZZ if a banned word slips out. That's minus 1." },
+    { icon: "🎲", text: "Tell Me Without Telling Me: every turn rolls a rule, like silent, one-syllable words only, or sing every clue." },
     { icon: "🏆", text: "Tap Got it for +1 or Skip to move on. 60 seconds each. Most points wins." },
+  ],
+  wavelength: [
+    { icon: "🔮", text: "One player is the psychic. Their phone shows a scale, like 'Harmless' to 'Unforgivable', with a secret target on it." },
+    { icon: "💬", text: "The psychic types ONE clue that belongs at that spot. Something halfway between harmless and unforgivable?" },
+    { icon: "🎚️", text: "Everyone else drags a slider on their phone to where they think the target is." },
+    { icon: "🎯", text: "Bullseye scores 400, close scores 300, 200 or 100. The psychic gets half the average." },
+  ],
+  whoami: [
+    { icon: "🤔", text: "Everyone gets a secret identity. Your phone shows everyone else's, but never your own." },
+    { icon: "🗣️", text: "Take turns asking yes/no questions about yourself. 'Am I a villain?' 'Am I real?'" },
+    { icon: "✅", text: "Think you know? Say it out loud. If you're right, someone taps 'They got it' on their phone." },
+    { icon: "🏆", text: "First to work it out scores most. You have 4 minutes. Stuck? You can give up." },
+  ],
+  bomb: [
+    { icon: "💣", text: "A bomb lands on someone's phone with a prompt: 'Pass it to someone who would survive prison'." },
+    { icon: "👉", text: "Tap the person who fits best and the bomb jumps to their phone, with a new prompt. Be quick." },
+    { icon: "⏳", text: "The fuse is secret. It could blow in 18 seconds or 45." },
+    { icon: "💥", text: "Holding it when it explodes? You get a forfeit and lose a point." },
+  ],
+  qgame: [
+    { icon: "🕵️", text: "One player is the detective. Everyone else gets a secret number from 1 to 10 on their phone." },
+    { icon: "🎯", text: "A topic appears, like 'How you'd react if your ex texted u up?'. 1 = barely bothered, 10 = absolutely feral." },
+    { icon: "❓", text: "The detective grills each person with questions. Answer in character with your number." },
+    { icon: "🏆", text: "The detective guesses everyone's number: exact = 300, one off = 100. Everyone gets a turn." },
   ],
   fivesec: [
     { icon: "🔥", text: "One player is in the hot seat. Tap GO on your phone when you're ready." },

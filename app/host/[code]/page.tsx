@@ -8,6 +8,7 @@ import { HOWTO } from "@/lib/games/howto";
 import { Avatar, Confetti, HostBubble, Tutorial, speak } from "@/lib/fx";
 import type { Player, S, Teams } from "@/lib/types";
 import { TEAM_COLORS, shuffle, teamScores } from "@/lib/util";
+import { PlayerPhotos, TeamPhotos } from "@/lib/teamctx";
 
 const TEAM_NAMES = [
   "The Shallow Graves", "Tax Evaders", "The Bad Influences", "Crime Scene Cleaners",
@@ -34,6 +35,8 @@ export default function Host() {
   const [useAI, setUseAI] = useState(true);
   const [voice, setVoice] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [photos, setPhotos] = useState<Record<number, string>>({});
+  const [faces, setFaces] = useState<Record<string, string>>({});
   const ref = useRef(view);
   const ch = useRef<ReturnType<typeof roomChannel> | null>(null);
   const sent = useRef<Record<string, string>>({});
@@ -73,16 +76,56 @@ export default function Host() {
     lastRoast.current = "";
     lastEff.current = "";
     sent.current = {};
-    const teams = g.solo ? null : ref.current.teams;
+    let teams = ref.current.teams;
+    if (teams && !g.solo) {
+      const of = { ...teams.of };
+      for (const p of ref.current.players)
+        if (of[p.id] === undefined) {
+          const sizes = teams.names.map((_, t) => ref.current.players.filter((q) => of[q.id] === t).length);
+          of[p.id] = sizes.indexOf(Math.min(...sizes));
+        }
+      teams = { ...teams, of };
+      commit({ ...ref.current, teams });
+    }
+    if (g.solo) teams = null;
     const s0 = g.start(ref.current.players, extra, teams);
     commit({ ...ref.current, intro: null, game: id, s: { ...s0, teams, runId: Date.now() } });
   };
+  const shuffleTeams = () => {
+    const cur = ref.current;
+    if (!cur.teams) return;
+    const of: Record<string, number> = {};
+    shuffle(cur.players.map((p) => p.id)).forEach((id, i) => (of[id] = i % cur.teams!.names.length));
+    commit({ ...cur, teams: { ...cur.teams, of } });
+  };
+  // a player picks a team, renames it or sets its photo from their phone
+  const lobbyAct = (id: string, type: string, v: any) => {
+    // a player's own photo: allowed any time (may arrive just before presence syncs)
+    if (type === "avatar" && typeof id === "string" && id.length <= 12 && typeof v === "string" && v.startsWith("data:image/jpeg") && v.length < 60000)
+      return setFaces((f) => ({ ...f, [id]: v }));
+    const cur = ref.current;
+    if (!cur.teams || cur.game || !cur.players.some((p) => p.id === id)) return;
+    const n = cur.teams.names.length;
+    if (type === "joinTeam" && Number.isInteger(v) && v >= 0 && v < n) commit({ ...cur, teams: { ...cur.teams, of: { ...cur.teams.of, [id]: v } } });
+    const t = cur.teams.of[id];
+    if (t === undefined || v?.t !== t) return;
+    if (type === "teamName" && typeof v.name === "string" && v.name.trim()) {
+      const names = [...cur.teams.names];
+      names[t] = v.name.trim().slice(0, 24);
+      commit({ ...cur, teams: { ...cur.teams, names } });
+    }
+    if (type === "teamPhoto" && typeof v.url === "string" && v.url.startsWith("data:image/jpeg") && v.url.length < 160000) {
+      setPhotos((p) => ({ ...p, [t]: v.url }));
+      const photo = cur.teams.names.map((_, i) => i === t || !!cur.teams!.photo?.[i]);
+      commit({ ...cur, teams: { ...cur.teams, photo } });
+    }
+  };
   const makeTeams = (count: number) => {
+    setPhotos({});
     if (!count) return commit({ ...ref.current, teams: null, night: [] });
     const of: Record<string, number> = {};
-    shuffle(ref.current.players.map((p) => p.id)).forEach((id, i) => (of[id] = i % count));
     const names = shuffle(TEAM_NAMES).slice(0, count);
-    commit({ ...ref.current, teams: { names, of }, night: Array(count).fill(0) });
+    commit({ ...ref.current, teams: { names, of, photo: Array(count).fill(false) }, night: Array(count).fill(0) });
     if (useAI)
       aiPrompts("teams", theme.trim(), count).then((n) => {
         const cur = ref.current;
@@ -110,23 +153,14 @@ export default function Host() {
         .filter(([k]) => k !== "host")
         .map(([id, v]) => ({ id, name: v[0].name }));
       const cur = ref.current;
-      let teams = cur.teams;
-      if (teams) {
-        const of = { ...teams.of };
-        for (const p of players)
-          if (of[p.id] === undefined) {
-            const sizes = teams.names.map((_, t) => players.filter((q) => of[q.id] === t).length);
-            of[p.id] = sizes.indexOf(Math.min(...sizes));
-          }
-        teams = { ...teams, of };
-      }
-      commit({ ...cur, players, teams, s: cur.s ? { ...cur.s, players } : null });
+      commit({ ...cur, players, s: cur.s ? { ...cur.s, players } : null });
     })
       .on("broadcast", { event: "hello" }, ({ payload }) => {
         delete sent.current[payload.id];
         c.send({ type: "broadcast", event: "state", payload: strip(ref.current) });
         sendMine(ref.current, payload.id);
       })
+      .on("broadcast", { event: "lobby" }, ({ payload }) => lobbyAct(payload.id, payload.type, payload.v))
       .on("broadcast", { event: "act" }, ({ payload }) => {
         if (ref.current.players.some((p) => p.id === payload.id)) apply(payload.id, payload.type, payload.v);
       })
@@ -227,11 +261,13 @@ export default function Host() {
           <b>{code}</b>
         </div>
         <div className="avatars">
-          {view.players.map((p) => <Avatar key={p.id} name={p.name} done={s?.done.includes(p.id)} ring={view.teams ? TEAM_COLORS[view.teams.of[p.id]] : undefined} />)}
+          {view.players.map((p) => <Avatar key={p.id} name={p.name} photo={faces[p.id]} done={s?.done.includes(p.id)} ring={view.teams ? TEAM_COLORS[view.teams.of[p.id]] : undefined} />)}
           {view.players.length === 0 && <span className="muted">Waiting for players…</span>}
         </div>
       </header>
 
+      <PlayerPhotos.Provider value={faces}>
+      <TeamPhotos.Provider value={photos}>
       <div className="stage" key={stageKey}>
         {loading && (
           <div className="big"><span className="spin">🎲</span> MC Chaos is cooking…</div>
@@ -254,7 +290,7 @@ export default function Host() {
                   </span>
                 ))}
                 {view.teams && (
-                  <button className="alt" style={{ padding: "10px 16px", fontSize: ".9rem" }} onClick={() => makeTeams(view.teams!.names.length)}>🔀 Shuffle</button>
+                  <button className="alt" style={{ padding: "10px 16px", fontSize: ".9rem" }} onClick={shuffleTeams}>🔀 Shuffle for us</button>
                 )}
               </div>
               {view.teams && (
@@ -262,17 +298,30 @@ export default function Host() {
                   <div className="teamgrid">
                     {view.teams.names.map((name, t) => (
                       <div key={t} className="team" style={{ "--c": TEAM_COLORS[t] } as CSSProperties}>
+                        {photos[t] ? (
+                          <img src={photos[t]} alt="" style={{ width: "100%", aspectRatio: "16 / 10", objectFit: "cover", borderRadius: 12, marginBottom: 8 }} />
+                        ) : (
+                          <div style={{ aspectRatio: "16 / 10", borderRadius: 12, marginBottom: 8, display: "grid", placeItems: "center", background: "#ffffff0a", border: "2px dashed #ffffff22", fontSize: ".85rem", opacity: 0.7 }}>📸 No team photo yet</div>
+                        )}
                         <div className="tname">{name}</div>
                         <div className="tnight">{view.night[t] ?? 0} pts tonight</div>
                         <div className="row">
                           {view.players.filter((p) => view.teams!.of[p.id] === t).map((p) => (
-                            <span key={p.id} style={{ cursor: "pointer" }} onClick={() => moveTeam(p.id)}><Avatar name={p.name} /></span>
+                            <span key={p.id} style={{ cursor: "pointer" }} onClick={() => moveTeam(p.id)}><Avatar name={p.name} photo={faces[p.id]} /></span>
                           ))}
                         </div>
                       </div>
                     ))}
                   </div>
-                  <p className="muted" style={{ fontSize: ".85rem" }}>Tap a player to move them. Each team game awards 3 / 2 / 1 points to tonight&apos;s standings.</p>
+                  {view.players.some((p) => view.teams!.of[p.id] === undefined) && (
+                    <div className="row">
+                      <span className="muted">Still choosing:</span>
+                      {view.players.filter((p) => view.teams!.of[p.id] === undefined).map((p) => (
+                        <span key={p.id} style={{ cursor: "pointer" }} onClick={() => moveTeam(p.id)}><Avatar name={p.name} photo={faces[p.id]} /></span>
+                      ))}
+                    </div>
+                  )}
+                  <p className="muted" style={{ fontSize: ".85rem" }}>Pick your team, rename it and add a team photo on your phone. Host can tap a player to move them. Each team game awards 3 / 2 / 1 points to tonight&apos;s standings.</p>
                 </>
               )}
             </div>
@@ -312,6 +361,8 @@ export default function Host() {
           </>
         )}
       </div>
+      </TeamPhotos.Provider>
+      </PlayerPhotos.Provider>
       {s?.phase === "end" && <Confetti />}
     </>
   );

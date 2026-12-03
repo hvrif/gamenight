@@ -1,7 +1,7 @@
 import type { FC } from "react";
 
 export type Player = { id: string; name: string };
-export type Teams = { names: string[]; of: Record<string, number> };
+export type Teams = { names: string[]; of: Record<string, number>; photo?: boolean[] };
 
 // Game state. Everything except `hidden` and `priv` is broadcast to all phones.
 // hidden = host-only secrets; priv = per-player secrets sent only to that phone.

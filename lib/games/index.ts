@@ -13,9 +13,13 @@ import { megamind } from "./megamind";
 import { categories } from "./categories";
 import { pictionary } from "./pictionary";
 import { taboo } from "./taboo";
+import { wavelength } from "./wavelength";
+import { whoami } from "./whoami";
+import { qgame } from "./qgame";
+import { bomb } from "./bomb";
 
 export const GAMES: Game[] = [
-  imposter, pictionary, taboo, fivesec, beat, photo, megamind, categories,
+  imposter, wavelength, whoami, bomb, qgame, pictionary, taboo, fivesec, beat, photo, megamind, categories,
   fillin, snitch, wyr, mostlikely, fake, highlow,
 ];
 export const byId = (id: string) => GAMES.find((g) => g.id === id)!;
