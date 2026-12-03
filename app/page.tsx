@@ -1,69 +1,71 @@
-import Image from "next/image";
-import styles from "./page.module.css";
+"use client";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 
 export default function Home() {
+  const r = useRouter();
+  const [code, setCode] = useState("");
+  const [adult, setAdult] = useState<boolean | null>(null);
+  const [nope, setNope] = useState(false);
+  useEffect(() => setAdult(localStorage.getItem("adult") === "1"), []);
+
+  const host = () => {
+    const letters = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+    const c = Array.from({ length: 4 }, () => letters[Math.floor(Math.random() * letters.length)]).join("");
+    r.push(`/host/${c}`);
+  };
+  const yes = () => {
+    localStorage.setItem("adult", "1");
+    setAdult(true);
+  };
+
   return (
-    <div className={styles.page}>
-      <main className={styles.main}>
-        <Image
-          className={styles.logo}
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className={styles.intro}>
-          <h1>
-            To get started, edit the{" "}
-            <code className={styles.code}>page.tsx</code> file.
-          </h1>
-          <p>
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <main className="stage">
+      <div className="hero">
+        <div className="logo huge">PARTY<span>NIGHT</span></div>
+        <p className="tag">The unhinged party game show. One big screen, everyone&apos;s phones, zero chill. <span className="badge18">18+</span></p>
+      </div>
+
+      {adult === false && (
+        <div className="card" style={{ maxWidth: 520 }}>
+          {nope ? (
+            <div className="mid">Come back when you&apos;re older 👋</div>
+          ) : (
+            <>
+              <div className="mid">This show contains dark humour, swearing and adult jokes. Are you 18 or older?</div>
+              <div className="row">
+                <button className="yes" onClick={yes}>Yes, I&apos;m 18+</button>
+                <button className="no" onClick={() => setNope(true)}>No</button>
+              </div>
+            </>
+          )}
         </div>
-        <div className={styles.ctas}>
-          <a
-            className={styles.primary}
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className={styles.logo}
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className={styles.secondary}
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+      )}
+
+      {adult && (
+        <div className="split">
+          <div className="card">
+            <div style={{ fontSize: "3.5rem" }}>📺</div>
+            <h1>Host the show</h1>
+            <p className="muted">On the iPad / TV everyone can see</p>
+            <button onClick={host}>Host a game</button>
+          </div>
+          <div className="card">
+            <div style={{ fontSize: "3.5rem" }}>📱</div>
+            <h1>Join on your phone</h1>
+            <div className="row">
+              <input
+                value={code}
+                maxLength={4}
+                placeholder="CODE"
+                style={{ width: 150, textAlign: "center", letterSpacing: ".2em", fontFamily: "var(--display)" }}
+                onChange={(e) => setCode(e.target.value.toUpperCase())}
+              />
+              <button className="alt" disabled={code.length !== 4} onClick={() => r.push(`/play?code=${code}`)}>Join</button>
+            </div>
+          </div>
         </div>
-      </main>
-    </div>
+      )}
+    </main>
   );
 }
