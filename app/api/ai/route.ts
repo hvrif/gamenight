@@ -187,7 +187,7 @@ export async function POST(req: Request) {
     if (b.task === "roast") {
       const t = await safeText(
         `You are a savage, darkly funny party-game host. In ONE short sentence (max 25 words), roast or comment on what just happened with morbid black humor. ` +
-          `${rules} Use the players' names. No quotes, no emojis other than at most one.\nWhat happened: ${clean(b.facts, 400)}`
+          `${rules} Use the players' names. You don't know anyone's gender, so never use he/she/him/her: use their name or they/them. No quotes, no emojis other than at most one.\nWhat happened: ${clean(b.facts, 400)}`
       );
       return Response.json({ text: t });
     }

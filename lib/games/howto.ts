@@ -33,10 +33,10 @@ export const HOWTO: Record<string, Step[]> = {
     { icon: "🏆", text: "First to work it out scores most. You have 4 minutes. Stuck? You can give up." },
   ],
   bomb: [
-    { icon: "💣", text: "A bomb lands on someone's phone with a prompt: 'Pass it to someone who would survive prison'." },
-    { icon: "👉", text: "Tap the person who fits best and the bomb jumps to their phone, with a new prompt. Be quick." },
-    { icon: "⏳", text: "The fuse is secret. It could blow in 18 seconds or 45." },
-    { icon: "💥", text: "Holding it when it explodes? You get a forfeit and lose a point." },
+    { icon: "💣", text: "The bomb starts on someone's phone. Nobody passes a real phone: it jumps between screens." },
+    { icon: "❓", text: "Holding the bomb? Answer the quick question on your phone. Wrong = locked out for 3 seconds and a new question." },
+    { icon: "👉", text: "Get it right and YOU choose who gets the bomb next. Revenge is encouraged." },
+    { icon: "💥", text: "The fuse is secret. Whoever holds it when it explodes gets a forfeit and loses a point." },
   ],
   qgame: [
     { icon: "🕵️", text: "One player is the detective. Everyone else gets a secret number from 1 to 10 on their phone." },
