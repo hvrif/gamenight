@@ -35,7 +35,7 @@ export const HOWTO: Record<string, Step[]> = {
   bomb: [
     { icon: "💣", text: "The bomb starts on someone's phone. Nobody passes a real phone: it jumps between screens." },
     { icon: "❓", text: "Holding the bomb? Answer the quick question on your phone. Wrong = locked out for 3 seconds and a new question." },
-    { icon: "👉", text: "Get it right and YOU choose who gets the bomb next. Revenge is encouraged." },
+    { icon: "🎲", text: "Get it right and the bomb instantly jumps to a random player. Pray it isn't you." },
     { icon: "💥", text: "The fuse is secret. Whoever holds it when it explodes gets a forfeit and loses a point." },
   ],
   qgame: [

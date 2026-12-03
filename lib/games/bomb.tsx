@@ -80,7 +80,7 @@ export const bomb: Game = {
   id: "bomb",
   title: "Pass the Bomb",
   emoji: "💣",
-  blurb: "The bomb is on your phone. Answer a question right to pass it to whoever you want. Holding it when it blows = forfeit.",
+  blurb: "The bomb is on your phone. Answer a question right and it jumps to a random player. Holding it when it blows = forfeit.",
   min: 3,
   solo: true,
   prepare: async (_p, theme) => {
@@ -89,7 +89,7 @@ export const bomb: Game = {
   },
   recap(s) {
     if (s.phase !== "boom") return null;
-    return { key: "r" + s.round, facts: `Pass the Bomb: the bomb blew up on ${nameOf(s, s.loser)} after ${s.passes} passes${s.from ? `; ${nameOf(s, s.from)} was the one who passed it to them` : ""}. ${s.wrong ? `They got ${s.wrong} questions wrong while holding it.` : ""} Their forfeit: ${s.forfeit}.` };
+    return { key: "r" + s.round, facts: `Pass the Bomb: the bomb blew up on ${nameOf(s, s.loser)} after ${s.passes} passes${s.from ? `; ${nameOf(s, s.from)} was the one who whose correct answer sent it to them` : ""}. ${s.wrong ? `They got ${s.wrong} questions wrong while holding it.` : ""} Their forfeit: ${s.forfeit}.` };
   },
   start(players, extra) {
     const qs = shuffle([...((extra?.qs as Q[] | null) ?? []), ...shuffle(QS)]);
@@ -99,11 +99,10 @@ export const bomb: Game = {
   reduce(s, who, type, v) {
     if (s.phase === "play" && who === s.holder) {
       if (type === "answer" && s.stage === "answer" && Date.now() >= s.lock && Number.isInteger(v)) {
-        if (v === s.hidden.answer) return { ...s, stage: "pass" };
+        // correct: the bomb jumps to a random other player straight away
+        if (v === s.hidden.answer) return ask({ ...s, holder: pick(s.players.filter((p) => p.id !== who)).id, from: who, passes: s.passes + 1, wrong: 0 });
         return { ...ask(s), lock: Date.now() + LOCK_MS, wrong: s.wrong + 1 };
       }
-      if (type === "pass" && s.stage === "pass" && typeof v === "string" && v !== who && s.players.some((p) => p.id === v))
-        return ask({ ...s, holder: v, from: who, passes: s.passes + 1, wrong: 0 });
     }
     if (s.phase === "boom" && type === "next") return s.round + 1 >= ROUNDS ? { ...s, phase: "end" } : newRound(s, s.round + 1, s.loser);
     return s;
@@ -119,14 +118,11 @@ export const bomb: Game = {
           <p className="muted">Round {s.round + 1}/{ROUNDS} · {s.passes} passes</p>
           <div style={{ fontSize: "7rem", animation: "pulse .35s ease-in-out infinite alternate" }}>💣</div>
           <Big>{nameOf(s, s.holder)} has the bomb</Big>
-          {s.stage === "pass" ? (
-            <p className="mid">✅ Correct! Choosing who gets it next…</p>
-          ) : (
-            <div className="card" style={{ maxWidth: 800 }}>
-              <div className="mid">{s.q}</div>
-              <p className="muted" style={{ marginBottom: 0 }}>{s.options.join("  ·  ")}</p>
-            </div>
-          )}
+          {s.from && <p className="muted">{nameOf(s, s.from)} got it right and the bomb jumped to {nameOf(s, s.holder)}!</p>}
+          <div className="card" style={{ maxWidth: 800 }}>
+            <div className="mid">{s.q}</div>
+            <p className="muted" style={{ marginBottom: 0 }}>{s.options.join("  ·  ")}</p>
+          </div>
         </>
       );
     if (s.phase === "boom")
@@ -149,15 +145,6 @@ export const bomb: Game = {
   Phone({ s, me, send }) {
     if (s.phase === "play") {
       if (s.holder !== me) return <Big>💣 {nameOf(s, s.holder)} has the bomb… pray it&apos;s not coming to you</Big>;
-      if (s.stage === "pass")
-        return (
-          <>
-            <h1>✅ Correct! Pass the bomb to…</h1>
-            {s.players.filter((p) => p.id !== me).map((p) => (
-              <button key={p.id} className="vote" onClick={() => send("pass", p.id)}>💣 {p.name}</button>
-            ))}
-          </>
-        );
       return <Answer s={s} send={send} />;
     }
     if (s.phase === "boom") return <Big>{s.loser === me ? `💥 You blew up! ${s.forfeit}` : "😮‍💨 Survived"}</Big>;
