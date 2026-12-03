@@ -61,6 +61,7 @@ export async function POST(req: Request) {
         categories: `short dark or adult categories for the game Categories/Scattergories that have many possible answers (e.g. "Things you'd find at a crime scene", "Excuses for being late to work hungover")`,
         photo: `photo upload challenges for a party game, each starting with "Upload " (e.g. "Upload the most cursed photo in your camera roll")`,
         pictionary: `things to draw in Pictionary (1-3 words each), clearly drawable objects, places or actions; dark and adult humour welcome`,
+        flags: `dating or friendship traits for a "Red Flag or Green Flag" party game that people will genuinely argue about (e.g. "Still follows all their exes on Instagram", "Texts back instantly every time"), max 12 words, no question marks`,
         whoami: `names of famous people or fictional characters that almost everyone in the UK/US would instantly recognise (just the name, 1-3 words, e.g. "Darth Vader", "Gordon Ramsay", "Shrek"); mix of villains, celebrities and cartoon characters`,
         qgame: `topics for the Question Game: each one starts with "How" and describes a reaction or amount a player can answer at an intensity from 1 to 10 (e.g. "How you'd react if your ex texted 'u up?'", "How drunk you'd get at your own wedding"), max 12 words`,
         passphone: `endings for "Pass the phone to someone ___" WITHOUT repeating that phrase (e.g. "who would survive prison", "with the worst search history"), lowercase, savage, max 10 words`,
@@ -71,7 +72,7 @@ export async function POST(req: Request) {
       if (!what[b.game]) return Response.json({ error: "bad game" }, { status: 400 });
       const playable =
         "PLAYABILITY FIRST: every item must be clear, short and instantly usable in the game, exactly in the requested format. Cheeky adult humour, swearing and innuendo are welcome on top, but never at the cost of clarity, and no shock-for-shock's-sake gore. Never sexual violence, nothing about real crimes or abuse by real people, nothing involving children.";
-      const strict = ["whoami", "qgame", "forfeits", "passphone", "categories", "pictionary", "teams"].includes(b.game);
+      const strict = ["flags", "whoami", "qgame", "forfeits", "passphone", "categories", "pictionary", "teams"].includes(b.game);
       const t = await gemini(`Theme: ${theme}. Give ${n} different ${what[b.game]}. ${strict ? playable : rules} Return ONLY a JSON array of ${n} strings.`, true);
       const maxLen: Record<string, number> = { imposter: 24, whoami: 30, passphone: 70, forfeits: 80, teams: 40, pictionary: 30 };
       const items = strings(t, n)
@@ -152,6 +153,29 @@ export async function POST(req: Request) {
         img.slice("data:image/jpeg;base64,".length)
       );
       return Response.json({ text: t });
+    }
+
+    if (b.task === "whoknows") {
+      const n = Math.min(Math.max(Number(b.n) || 8, 1), 12);
+      const t = await gemini(`Theme: ${theme}. Write ${n} questions for a "Who Knows Who Best" party game. A player answers each about THEMSELVES, so write it in first person (e.g. "What's my worst habit?", "Who would I call from prison?"), with 4 short possible answers (max 6 words each) that could fit anyone in a group of adult friends. Cheeky adult humour welcome, clarity first. Never anything involving children, sexual violence or real crimes. Return ONLY a JSON array of {"q": string, "options": [4 strings]}.`, true);
+      const a = JSON.parse(t);
+      const out = (Array.isArray(a) ? a : [])
+        .filter((x) => x && typeof x.q === "string" && Array.isArray(x.options) && x.options.length === 4)
+        .map((x) => ({ q: clean(x.q, 120), options: x.options.map((o: unknown) => clean(o, 50)) }))
+        .filter((x) => ok(JSON.stringify(x)))
+        .slice(0, n);
+      return Response.json({ items: out });
+    }
+
+    if (b.task === "blindrank") {
+      const t = await gemini(`Theme: ${theme}. Create 1 category for the game Blind Ranking with exactly 10 items to rank from best to worst (e.g. category "Worst ways to get dumped", items like "By text"). The items must be well known, 1-5 words each, and fun to argue about. Cheeky adult humour welcome, clarity first. Never anything involving children, sexual violence or real crimes. Return ONLY a JSON array with one object {"category": string, "items": [10 strings]}.`, true);
+      const a = JSON.parse(t);
+      const out = (Array.isArray(a) ? a : [a])
+        .filter((x) => x && typeof x.category === "string" && Array.isArray(x.items) && x.items.length === 10)
+        .map((x) => ({ category: clean(x.category, 60), items: x.items.map((o: unknown) => clean(o, 40)) }))
+        .filter((x) => ok(JSON.stringify(x)))
+        .slice(0, 1);
+      return Response.json({ items: out });
     }
 
     if (b.task === "scales") {

@@ -20,6 +20,30 @@ export const HOWTO: Record<string, Step[]> = {
     { icon: "🎲", text: "Tell Me Without Telling Me: every turn rolls a rule, like silent, one-syllable words only, or sing every clue." },
     { icon: "🏆", text: "Tap Got it for +1 or Skip to move on. 60 seconds each. Most points wins." },
   ],
+  flags: [
+    { icon: "🚩", text: "A dating trait appears, like 'Still follows all their exes'. Vote red flag or green flag on your phone." },
+    { icon: "🧠", text: "Vote with the majority and you score 50. Read the room." },
+    { icon: "🎤", text: "Then someone from the losing side gets 40 seconds to defend it out loud." },
+    { icon: "🔄", text: "Everyone votes again. The defender scores 100 for every person they flip." },
+  ],
+  whoknows: [
+    { icon: "🔥", text: "One player is in the hot seat and gets a question about themselves, like 'What's my worst habit?'" },
+    { icon: "🤫", text: "They secretly pick the true answer on their phone from 4 options." },
+    { icon: "🤔", text: "Everyone else guesses what they picked. Right guess = 100 points." },
+    { icon: "💑", text: "The hot seat gets 50 for every person who knew them. Everyone takes a turn." },
+  ],
+  price: [
+    { icon: "💷", text: "Real things that sold for ridiculous money appear on the big screen, like a banana taped to a wall." },
+    { icon: "📱", text: "Type your guess on your phone. Tap million or billion so you don't have to type all the zeros." },
+    { icon: "🎯", text: "Closest guesses score 300 / 200 / 100. Within 10% of the real price? +100 bonus." },
+    { icon: "😱", text: "Every price is real. Prepare to be offended." },
+  ],
+  blindrank: [
+    { icon: "🔢", text: "You get a category, like 'Worst ways to get dumped', and 10 things to rank from best to worst." },
+    { icon: "🙈", text: "The catch: you only see ONE item at a time, and you have to slot it in before seeing the next." },
+    { icon: "🔒", text: "No swapping later. Put the first thing at #1 and something better might come along. Too bad." },
+    { icon: "🏆", text: "At the end, the group's average ranking is revealed. Match the group to score." },
+  ],
   wavelength: [
     { icon: "🔮", text: "One player is the psychic. Their phone shows a scale, like 'Harmless' to 'Unforgivable', with a secret target on it." },
     { icon: "💬", text: "The psychic types ONE clue that belongs at that spot. Something halfway between harmless and unforgivable?" },
